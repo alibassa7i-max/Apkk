@@ -75,3 +75,9 @@ for f in root.glob("i18n/src/commonMain/moko-resources/**/strings.xml"):
 icon='<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><!-- Modified by MangaVoice Reader. --><path android:fillColor="#B8D9FF" android:pathData="M26,34 L49,38 L49,75 L26,71 Z M55,38 L78,34 L78,71 L55,75 Z"/><path android:fillColor="#305A9D" android:pathData="M40,44 L40,65 L58,54 Z"/></vector>'
 for f in (root/"app/src/main/res/drawable").glob("ic_launcher_foreground.xml"): f.write_text(icon)
 for f in (root/"app/src/main/res/drawable").glob("ic_launcher_monochrome.xml"): f.write_text(icon)
+
+# Preserve the reflective ML Kit registrar constructors in release builds (R8 full mode).
+with (root/"app/proguard-rules.pro").open("a") as f:
+    f.write("\n# MangaVoice: retain ML Kit runtime and component discovery.\n-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }\n-keep class com.google.mlkit.** { *; }\n-keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }\n-keep class com.google.firebase.components.** { *; }\n")
+replace("app/build.gradle.kts", "versionCode = 39", "versionCode = 40")
+replace("app/build.gradle.kts", 'versionName = "0.21.3"', 'versionName = "0.21.3-mv2"')

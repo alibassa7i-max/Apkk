@@ -39,9 +39,9 @@ jobs:
       - name: Verify APK and prepare archive
         run: |
           mkdir -p output
-          cp upstream/app/build/outputs/apk/release/*universal*release.apk output/MangaVoice-Reader-universal.apk
-          cp upstream/app/build/outputs/apk/release/*arm64-v8a*release.apk output/MangaVoice-Reader-arm64.apk
-          cp upstream/app/build/outputs/apk/release/*armeabi-v7a*release.apk output/MangaVoice-Reader-armv7.apk
+          cp upstream/app/build/outputs/apk/release/*universal*release.apk output/MangaVoice-Reader-v2-universal.apk
+          cp upstream/app/build/outputs/apk/release/*arm64-v8a*release.apk output/MangaVoice-Reader-v2-arm64.apk
+          cp upstream/app/build/outputs/apk/release/*armeabi-v7a*release.apk output/MangaVoice-Reader-v2-armv7.apk
           cp upstream/LICENSE output/LICENSE-Mihon.txt
           cp README.md output/README.md
           if [ -f upstream/NOTICE ]; then cp upstream/NOTICE output/NOTICE-Mihon.txt; fi
@@ -49,6 +49,6 @@ jobs:
           sha256sum output/*.apk > output/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: MangaVoice-Reader-APKs
+          name: MangaVoice-Reader-v2-APKs
           path: output/
           if-no-files-found: error

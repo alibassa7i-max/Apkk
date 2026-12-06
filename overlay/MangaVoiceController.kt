@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -35,7 +36,7 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
     val rate = mutableStateOf(1f)
     val varied = mutableStateOf(true)
     val rtl = mutableStateOf(true)
-    private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private var recognizer: TextRecognizer? = null
     private var ready = false
     private var engine: TextToSpeech? = null
     private var page: ReaderPage? = null
@@ -72,6 +73,17 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
         if (!ready) { status.value = "Voix Android non disponible"; return }
         val selected = page ?: run { status.value = "Ouvre une page"; return }
         if (voices().isEmpty()) { status.value = "Installe une voix hors ligne dans Android"; return }
+        try {
+            if (recognizer == null) recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        } catch (e: Exception) {
+            android.util.Log.e("MangaVoice", "OCR initialization failed", e)
+            stop("OCR indisponible : lecture manuelle possible")
+            return
+        } catch (e: LinkageError) {
+            android.util.Log.e("MangaVoice", "OCR linkage failed", e)
+            stop("OCR incompatible : lecture manuelle possible")
+            return
+        }
         rtl.value = activity.viewModel.state.value.viewer is R2LPagerViewer
         playing.value = true
         read(selected)
@@ -99,7 +111,8 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
         stop()
         engine?.shutdown()
         engine = null
-        recognizer.close()
+        runCatching { recognizer?.close() }
+        recognizer = null
     }
 
     private fun voices(): List<Voice> {
@@ -125,7 +138,8 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
     private suspend fun scan(b: Bitmap): List<Line> = suspendCancellableCoroutine { cont ->
         val band = (b.height / 16).coerceAtLeast(1)
         try {
-            recognizer.process(InputImage.fromBitmap(b, 0))
+            val client = recognizer ?: error("OCR non initialisé")
+            client.process(InputImage.fromBitmap(b, 0))
                 .addOnSuccessListener { result ->
                     if (cont.isActive) {
                         val lines = result.textBlocks.mapNotNull { block ->
@@ -141,6 +155,9 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
         } catch (e: Exception) {
             b.recycle()
             if (cont.isActive) cont.resumeWithException(e)
+        } catch (e: LinkageError) {
+            b.recycle()
+            if (cont.isActive) cont.resumeWithException(IllegalStateException("OCR incompatible", e))
         }
     }
 
@@ -208,6 +225,8 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
                     delay(12_000L)
                     if (page === p && playing.value) stop("Tourne la page manuellement")
                 }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                stop("Délai dépassé : relance la lecture")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
