@@ -209,7 +209,7 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
 
     private suspend fun speak(text: String, voice: Voice, pitch: Float) {
         val tts = engine ?: error("Voix indisponible")
-        tts.language = voice.locale
+        tts.setLanguage(voice.locale)
         check(tts.setVoice(voice) == TextToSpeech.SUCCESS) { "Voix indisponible" }
         tts.setPitch(pitch)
         tts.setSpeechRate(rate.value)
