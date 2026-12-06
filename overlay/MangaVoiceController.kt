@@ -32,6 +32,7 @@ import kotlin.coroutines.resumeWithException
 internal class MangaVoiceController(private val activity: ReaderActivity) {
     val playing = mutableStateOf(false)
     val status = mutableStateOf("")
+    val preview = mutableStateOf("")
     val english = mutableStateOf(false)
     val rate = mutableStateOf(1f)
     val varied = mutableStateOf(true)
@@ -135,6 +136,51 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
     }
 
     private data class Line(val text: String, val x: Int, val y: Int)
+
+    // Manga lettering often uses all caps, which some Android engines spell as initials.
+    // Reconstruct words from OCR element geometry when every element is a separate glyph.
+    private fun lineText(line: com.google.mlkit.vision.text.Text.Line): String {
+        val parts = line.elements.sortedBy { it.boundingBox?.left ?: 0 }
+        val letters = parts.count { it.text.matches(Regex("\\p{L}")) }
+        if (parts.size < 3 || letters.toFloat() / parts.size < 0.65f || parts.any { it.boundingBox == null }) {
+            return line.text
+        }
+        val widths = parts.filter { it.text.matches(Regex("\\p{L}")) }
+            .map { it.boundingBox!!.width().coerceAtLeast(1) }.sorted()
+        if (widths.isEmpty()) return line.text
+        val typical = widths[widths.size / 2]
+        val out = StringBuilder(parts.first().text)
+        for (i in 1 until parts.size) {
+            val a = parts[i - 1]
+            val b = parts[i]
+            val gap = b.boundingBox!!.left - a.boundingBox!!.right
+            val adjacentLetters = a.text.matches(Regex("\\p{L}+")) && b.text.matches(Regex("\\p{L}+"))
+            val punctuation = b.text.matches(Regex("[,.!?;:…]"))
+            val apostrophe = a.text.endsWith("'") || a.text.endsWith("’") || b.text.startsWith("'") || b.text.startsWith("’")
+            if (!punctuation && !apostrophe && (!adjacentLetters || gap > typical * 0.48f)) out.append(' ')
+            out.append(b.text)
+        }
+        return out.toString()
+    }
+
+    private fun speechText(raw: String): String {
+        val locale = if (english.value) Locale.US else Locale.FRANCE
+        var s = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFKC)
+            .replace(Regex("[\\u200B-\\u200D\\uFEFF\\u00AD]"), "")
+            .replace(Regex("(?<=\\p{L})-\\s*\\n\\s*(?=\\p{L})"), "")
+            .replace(Regex("\\s+"), " ").trim()
+        // Only join long runs of standalone letters; avoid isolated normal words.
+        s = Regex("(?<!\\p{L})(?:\\p{L}\\s+){3,}\\p{L}(?!\\p{L})").replace(s) { m ->
+            m.value.replace(Regex("\\s+"), "")
+        }
+        s = s.replace(Regex("\\s+([,.!?;:…])"), "$1")
+            .replace(Regex("\\s*(['’])\\s*"), "$1")
+        val letters = s.filter { it.isLetter() }
+        if (letters.isNotEmpty() && letters.count { it.isUpperCase() }.toFloat() / letters.length >= 0.75f) {
+            s = s.lowercase(locale)
+        }
+        return s
+    }
     private suspend fun scan(b: Bitmap): List<Line> = suspendCancellableCoroutine { cont ->
         val band = (b.height / 16).coerceAtLeast(1)
         try {
@@ -144,7 +190,7 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
                     if (cont.isActive) {
                         val lines = result.textBlocks.mapNotNull { block ->
                             val box = block.boundingBox ?: return@mapNotNull null
-                            val text = block.text.replace('\n', ' ').trim()
+                            val text = speechText(block.lines.joinToString("\n") { lineText(it) }.ifBlank { block.text })
                             if (text.isBlank()) null else Line(text, box.centerX(), box.centerY())
                         }.sortedWith(compareBy<Line> { it.y / band }.thenBy { if (rtl.value) -it.x else it.x }.thenBy { it.y })
                         cont.resume(lines)
@@ -163,6 +209,7 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
 
     private suspend fun speak(text: String, voice: Voice, pitch: Float) {
         val tts = engine ?: error("Voix indisponible")
+        tts.language = voice.locale
         check(tts.setVoice(voice) == TextToSpeech.SUCCESS) { "Voix indisponible" }
         tts.setPitch(pitch)
         tts.setSpeechRate(rate.value)
@@ -195,6 +242,7 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
                 val state = withTimeout(45_000L) { p.statusFlow.first { it is Page.State.Ready || it is Page.State.Error } }
                 check(state is Page.State.Ready) { "Page inaccessible" }
                 val lines = scan(bitmap(p))
+                preview.value = lines.joinToString("\n\n") { it.text }.take(4000)
                 val available = voices()
                 check(available.isNotEmpty()) { "Installe une voix hors ligne dans Android" }
                 if (lines.isEmpty()) {
@@ -209,7 +257,12 @@ internal class MangaVoiceController(private val activity: ReaderActivity) {
                     val voice = available[role % available.size]
                     val pitch = if (varied.value && available.size < 3) listOf(1f, 0.85f, 1.15f)[role] else 1f
                     val max = TextToSpeech.getMaxSpeechInputLength().coerceAtMost(3000)
-                    for (part in line.text.chunked(max)) speak(part, voice, pitch)
+                    var remaining = line.text
+                    while (remaining.isNotBlank()) {
+                        val end = if (remaining.length <= max) remaining.length else remaining.lastIndexOf(' ', max).takeIf { it > 0 } ?: max
+                        speak(remaining.substring(0, end), voice, pitch)
+                        remaining = remaining.substring(end).trimStart()
+                    }
                     delay(200)
                 }
                 if (!playing.value || page !== p) return@launch

@@ -51,6 +51,10 @@ replace(p,"            AppBars(state = state)\n",'''            AppBars(state = 
                                 Text("Vitesse : " + String.format(java.util.Locale.FRANCE, "%.1f", voice.rate.value))
                                 Slider(value = voice.rate.value, onValueChange = { voice.rate.value = it }, valueRange = 0.7f..1.6f)
                                 Text("Reconnaissance locale. Les voix alternent entre bulles : les personnages ne sont pas identifiés automatiquement.")
+                                if (voice.preview.value.isNotBlank()) {
+                                    Text("Dernier texte détecté :")
+                                    Text(voice.preview.value.take(350))
+                                }
                             }
                         },
                         confirmButton = { TextButton(onClick = { settings = false }) { Text("OK") } },
@@ -79,5 +83,5 @@ for f in (root/"app/src/main/res/drawable").glob("ic_launcher_monochrome.xml"): 
 # Preserve the reflective ML Kit registrar constructors in release builds (R8 full mode).
 with (root/"app/proguard-rules.pro").open("a") as f:
     f.write("\n# MangaVoice: retain ML Kit runtime and component discovery.\n-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }\n-keep class com.google.mlkit.** { *; }\n-keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }\n-keep class com.google.firebase.components.** { *; }\n")
-replace("app/build.gradle.kts", "versionCode = 39", "versionCode = 40")
-replace("app/build.gradle.kts", 'versionName = "0.21.3"', 'versionName = "0.21.3-mv2"')
+replace("app/build.gradle.kts", "versionCode = 39", "versionCode = 41")
+replace("app/build.gradle.kts", 'versionName = "0.21.3"', 'versionName = "0.21.3-mv3"')
