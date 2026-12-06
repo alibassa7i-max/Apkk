@@ -1,5 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-<uses-permission android:name="android.permission.INTERNET" />
-<application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="Cloud Keyboard" android:allowBackup="false" android:usesCleartextTraffic="false">
-<activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
-</application></manifest>
+    <!-- No Internet permission requested by the application. -->
+    <uses-permission android:name="android.permission.INTERNET" xmlns:tools="http://schemas.android.com/tools" tools:node="remove" />
+    <queries><package android:name="app.mihon"/><package android:name="app.mihon.foss"/><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+    <application android:label="MangaVoice AI" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+        <service android:name=".ReaderService" android:label="MangaVoice AI" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/reader_service"/>
+        </service>
+    </application>
+</manifest>

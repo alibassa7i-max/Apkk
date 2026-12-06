@@ -1,10 +1,9 @@
-# Cloud Keyboard
-Navigateur Android pour console noVNC. Coller le lien HTTPS direct, ouvrir, toucher le champ Windows, puis Clavier → saisir → Envoyer. Le clavier Android est affiché via un champ natif masqué. Tab, retour arrière et Entrée sont également disponibles. Aucune permission autre qu'Internet. Le texte est transmis à la console sélectionnée, sans journal ni sauvegarde par l'application. Les liens HTTP sont refusés ; ne pas transmettre un mot de passe sur une console non sécurisée.
+# MangaVoice AI — prototype Android 0.1
 
-## Compiler
-Android Studio avec SDK 35 et JDK 17 : ouvrir ce dossier, synchroniser Gradle, puis Build > Build APK(s). Sinon Gradle 8.9 : `gradle assembleDebug`. Résultat : `app/build/outputs/apk/debug/app-debug.apk`.
+Application compagnon indépendante, non affiliée à Mihon. Android 11 ou supérieur. Aucun compte, aucune API distante, aucun catalogue de mangas. Utiliser des contenus auxquels vous avez légalement accès.
 
-Sur GitHub : Actions > Build APK > Run workflow. Le fichier APK sera dans l'artefact Cloud-Keyboard-APK si la compilation réussit. Ne jamais publier de lien de console ou de mot de passe dans le dépôt.
+## Compilation
+Actions > Build Android APK. L'artefact MangaVoice-AI-debug contient app-debug.apk si la compilation réussit. Localement : JDK 17, SDK 35, Gradle 8.9, gradle assembleDebug.
 
-## Limites
-Pas de test sur Android ni sur la console OVH réelle. La transmission cible noVNC classique et Lite ; la compatibilité avec les versions personnalisées et les dispositions de clavier du serveur n'est pas garantie. Une console embarquée dans une iframe d'un autre domaine n'est pas prise en charge. Ouvrir l'URL directe.
+## Utilisation et limites
+Installez une voix Android hors ligne, choisissez langue et direction, puis ouvrez Mihon en mode paginé. Le service d'accessibilité est une permission puissante permettant de voir l'écran et d'effectuer des gestes. Activez-le seulement si vous faites confiance au code. Les captures et gestes sont limités au lecteur Mihon après appui explicite sur Lire. Stop ou quitter le lecteur arrête la lecture. Si Android refuse une capture ou l'activation du service, ne contournez pas sa protection. L'OCR local (ML Kit) ne traduit pas le texte et l'ordre des bulles est approximatif. Pas de reconnaissance des personnages. Aucune capture ni dialogue n'est enregistré par le code. L'application ne demande pas Internet ; vérifier la confidentialité du moteur TTS Android, application distincte. Prototype : compatibilité réelle avec Android et Mihon non testée.
