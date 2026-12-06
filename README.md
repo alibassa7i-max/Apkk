@@ -1,10 +1,6 @@
-# Cloud Keyboard
-Navigateur Android pour console noVNC. Coller le lien HTTPS direct, ouvrir, toucher le champ Windows, puis Clavier → saisir → Envoyer. Le clavier Android est affiché via un champ natif masqué. Tab, retour arrière et Entrée sont également disponibles. Aucune permission autre qu'Internet. Le texte est transmis à la console sélectionnée, sans journal ni sauvegarde par l'application. Les liens HTTP sont refusés ; ne pas transmettre un mot de passe sur une console non sécurisée.
+# MangaVoice Reader — prototype
+Independent modified build of Mihon v0.21.3, pinned to feadad5e1e2bf638be6e2ca317d11657b09d4596. Mihon is licensed under Apache 2.0 (https://github.com/mihonapp/mihon/blob/v0.21.3/LICENSE); the build includes its license. The overlay folder contains the original modifications. No official affiliation. No manga content or third-party catalog is bundled. Use legally acquired content, and keep Android security protections enabled.
 
-## Compiler
-Android Studio avec SDK 35 et JDK 17 : ouvrir ce dossier, synchroniser Gradle, puis Build > Build APK(s). Sinon Gradle 8.9 : `gradle assembleDebug`. Résultat : `app/build/outputs/apk/debug/app-debug.apk`.
+The app uses its own page image and reader navigation. Local ML Kit OCR, French or English offline Android TTS, rate selection, three alternating dialogue roles (not actual character recognition), automatic page turn after speech, stops at chapter end and when leaving the reader. No screen capture or accessibility service. It does not translate. Best in single-page mode; double-page and very long webtoon images are untested. No account or AI API needed for voice; offline voices must be installed in Android. Existing Mihon network capabilities remain for user-configured sources. No data or private credentials are included. Upstream updater and telemetry disabled in build. Android compatibility and OCR accuracy require device testing. APK is a development build signed with the build's debug key; it may not update an earlier APK signed with a different key. The source code is publicly viewable on this branch.
 
-Sur GitHub : Actions > Build APK > Run workflow. Le fichier APK sera dans l'artefact Cloud-Keyboard-APK si la compilation réussit. Ne jamais publier de lien de console ou de mot de passe dans le dépôt.
-
-## Limites
-Pas de test sur Android ni sur la console OVH réelle. La transmission cible noVNC classique et Lite ; la compatibilité avec les versions personnalisées et les dispositions de clavier du serveur n'est pas garantie. Une console embarquée dans une iframe d'un autre domaine n'est pas prise en charge. Ouvrir l'URL directe.
+Open GitHub Actions, choose the latest successful Build MangaVoice Reader run, and download its artifact. Verify the APK signature and do not bypass any Android security warning.
